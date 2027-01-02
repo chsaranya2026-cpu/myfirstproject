@@ -26,9 +26,9 @@ jobs:
           docker compose up --detach
           trap 'docker compose down' EXIT
 
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused http://localhost:8091/ | grep --fixed-strings '<h1>Login</h1>'
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused http://localhost:8092/ | grep --fixed-strings '<h1>Welcome</h1>'
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused http://localhost:8093/ | grep --fixed-strings '<h1>Account Details</h1>'
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8091/ | grep --fixed-strings '<h1>Login</h1>'
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8092/ | grep --fixed-strings '<h1>Welcome</h1>'
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8093/ | grep --fixed-strings '<h1>Account Details</h1>'
 
       - name: Sign in to GitHub Container Registry
         if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
