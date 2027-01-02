@@ -1,9 +1,6 @@
 name: Build and Deploy WAR to Tomcat
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
