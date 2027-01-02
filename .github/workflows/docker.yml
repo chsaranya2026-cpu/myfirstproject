@@ -1,8 +1,6 @@
 name: Build and publish services
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
