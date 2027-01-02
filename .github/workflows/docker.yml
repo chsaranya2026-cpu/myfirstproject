@@ -2,27 +2,59 @@ name: Build and test services
 
 on:
   workflow_dispatch:
+    inputs:
+      service:
+        description: Which microservice should this run?
+        required: true
+        type: choice
+        default: login
+        options:
+          - login
+          - welcome
+          - account
 
 permissions:
   contents: read
 
 jobs:
-  build-test-publish:
+  build-and-test:
     runs-on: ubuntu-latest
+    env:
+      SERVICE: ${{ inputs.service }}
     steps:
       - name: Get the project files
         uses: actions/checkout@v4
 
-      - name: Build the three images
-        run: docker compose build
+      - name: Build the selected service image
+        run: docker compose build "$SERVICE"
 
-      - name: Test all three pages
+      - name: Start and test the selected service
         shell: bash
         run: |
-          set -e
-          docker compose up --detach
-          trap 'docker compose down' EXIT
+          set -euo pipefail
 
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8091/ | grep --fixed-strings '<h1>Login</h1>'
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8092/ | grep --fixed-strings '<h1>Welcome</h1>'
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8093/ | grep --fixed-strings '<h1>Account Details</h1>'
+          case "$SERVICE" in
+            login)
+              port=8091
+              heading='<h1>Login</h1>'
+              ;;
+            welcome)
+              port=8092
+              heading='<h1>Welcome</h1>'
+              ;;
+            account)
+              port=8093
+              heading='<h1>Account Details</h1>'
+              ;;
+            *)
+              echo "Unknown service: $SERVICE" >&2
+              exit 1
+              ;;
+          esac
+
+          docker compose up --detach --no-deps "$SERVICE"
+          trap 'docker compose stop "$SERVICE"' EXIT
+
+          page=$(curl --fail --silent --show-error --retry 30 --retry-delay 2 \
+            --retry-connrefused --retry-all-errors "http://localhost:$port/")
+          grep --fixed-strings --quiet "$heading" <<< "$page"
