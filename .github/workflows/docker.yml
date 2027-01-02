@@ -1,4 +1,4 @@
-name: Build and publish services
+name: Build and test services
 
 on:
   workflow_dispatch:
