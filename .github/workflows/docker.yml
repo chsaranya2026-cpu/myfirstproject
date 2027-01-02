@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build-test-publish:
@@ -29,23 +28,3 @@ jobs:
           curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8091/ | grep --fixed-strings '<h1>Login</h1>'
           curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8092/ | grep --fixed-strings '<h1>Welcome</h1>'
           curl --fail --silent --retry 30 --retry-delay 2 --retry-connrefused --retry-all-errors http://localhost:8093/ | grep --fixed-strings '<h1>Account Details</h1>'
-
-      - name: Sign in to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-
-      - name: Publish the three images
-        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
-        shell: bash
-        run: |
-          image_prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
-
-          for service in login welcome account; do
-            docker tag "basic-$service-service:local" "$image_prefix/$service-service:$GITHUB_SHA"
-            docker tag "basic-$service-service:local" "$image_prefix/$service-service:latest"
-            docker push "$image_prefix/$service-service:$GITHUB_SHA"
-            docker push "$image_prefix/$service-service:latest"
-          done
